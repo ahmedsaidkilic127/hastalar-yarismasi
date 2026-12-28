@@ -1,0 +1,8 @@
+# Bölgesi belirlenmemiş öğrenciler. Eşittir işaretinden sonra bölge adını yazıp kaydedin.
+# Kodun hangi öğrenciye ait olduğu yönetici panelinde "Bölgesi belirlenmemiş" listesinde yazar. Buraya isim yazmayın, dosya herkese açıktır.
+# Bölgeler: Ataşehir, Göztepe, Kurtköy, Libadiye, Maltepe, Pendik, Sancaktepe, Sultanbeyli, Çamlıca, Çengelköy-Beylerbeyi, Ümraniye, Üsküdar Sahil
+
+0AB20049 =
+7B391910 =
+9231D973 =
+8275A3F9 =
