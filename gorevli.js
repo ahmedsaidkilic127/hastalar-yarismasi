@@ -1,6 +1,6 @@
-// Görevli paneli: görevli bağlantısıyla (ya da ortak şifreyle) girilir, bölge ekranda seçilir.
-import { $, el, sade, by, coz, json, sifredenAnahtar, baglantidanAnahtar } from './ortak.js';
-const ana = $('#ana'), cikis = $('#cikis'), degis = $('#degis'), tr = (a, b) => a.localeCompare(b, 'tr');
+// Görevli paneli: görevli bağlantısıyla doğrudan açılır, bölge ekranda seçilir.
+import { $, el, sade, by, coz, json, baglantidanAnahtar } from './ortak.js';
+const ana = $('#ana'), degis = $('#degis'), tr = (a, b) => a.localeCompare(b, 'tr');
 const VARSAYILAN = `Selamün aleyküm,
 
 {ad} adlı öğrencimizin Hastalar Risalesi Yarışması sonucu hazır. Sırasını, yanlış yaptığı soruları ve cevap kâğıdını bu bağlantıdan görebilirsiniz:
@@ -18,29 +18,15 @@ const NOT = { teyitli: '', kagit: '', form: 'kayıt formundan', supheli: 'okunak
 
 const kasaAl = () => fetch('veri/kasa.json', { cache: 'no-cache' }).then(r => r.json());
 const kasaAc = async (t, j) => json(await coz(await baglantidanAnahtar(t, 'gorevli-baglantisi'), by(j.kasa)));
-function giris(mesaj = '') {
-  cikis.hidden = degis.hidden = true;
-  const g = el('input', { id: 'sir', type: 'text', autocomplete: 'off', autocapitalize: 'characters', spellcheck: 'false', placeholder: 'XXXX-XXXX-XXXX' }), b = el('button', { type: 'submit', class: 'ana-dugme' }, 'Devam et'), hata = el('p', { class: 'hata', role: 'alert' }, mesaj);
-  ana.replaceChildren(el('div', { class: 'baslik' }, el('h1', {}, 'Görevli girişi'), el('p', { class: 'giris' }, 'Size gönderilen görevli bağlantısına dokunun, şifre sorulmaz. Bağlantı yanınızda değilse ortak şifreyi yazın.')),
-    el('form', { class: 'kilit', onsubmit: async e => {
-      e.preventDefault(); hata.textContent = ''; const sir = g.value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (sir.length < 12) { hata.textContent = 'Şifre en az 12 karakterdir. Eksiksiz yazın.'; return; }
-      b.disabled = true; b.textContent = 'Açılıyor…';
-      try {
-        const j = await kasaAl(), k = await sifredenAnahtar(sir, j.tuz, j.tur); let t = null;
-        for (const x of j.sifre) try { t = new TextDecoder().decode(await coz(k, by(x))); break; } catch { /* sıradaki */ }
-        if (t) { kalici.koy('gorevli', t); return basla(await kasaAc(t, j)); } hata.textContent = 'Şifre yanlış. Harfleri ve rakamları kontrol edin.';
-      } catch { hata.textContent = 'Bağlantı kurulamadı. İnternetinizi kontrol edip yeniden deneyin.'; }
-      b.disabled = false; b.textContent = 'Devam et';
-    } }, el('label', { for: 'sir' }, 'Ortak şifre'), el('div', { class: 'giris-satir' }, g, b), hata),
-    el('p', { class: 'veli-not' }, 'Veli misiniz? Çocuğunuzun sayfası size WhatsApp’tan gönderilen bağlantıyla açılır.'));
+function giris(baslik, metin) {
+  degis.hidden = true;
+  ana.replaceChildren(el('div', { class: 'baslik' }, el('h1', {}, baslik), el('p', { class: 'giris' }, metin)));
 }
 let TUM = [];
-cikis.addEventListener('click', () => { kalici.koy('gorevli', null); kalici.koy('bolge', null); TUM = []; giris(); });
 degis.addEventListener('click', () => { kalici.koy('bolge', null); bolgeSec(); scrollTo(0, 0); });
 const HEPSI = 'Bütün bölgeler', YOK = 'Bölgesi belirlenmemiş';
 
 async function basla(l) {
-  cikis.hidden = false;
   // bölgesi sonradan yazılan öğrenciler: "KOD = Bölge"
   const duz = {}; try { for (const s of (await fetch('bolge-duzeltme.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : '')).split(/\r?\n/)) { const m = s.match(/^\s*([0-9A-F]{8})\s*=\s*([^(#]*)/i); if (m?.[2].trim()) duz[m[1].toUpperCase()] = m[2].trim(); } } catch { /* dosya yoksa düzeltme yok */ }
   const adlar = [...new Set(l.map(o => o.b).filter(Boolean))], ayni = b => adlar.find(a => sade(a) === sade(b)) ?? b;
@@ -97,5 +83,5 @@ const gelen = location.hash.match(/^#g=([A-Za-z0-9]{22})$/)?.[1], anahtar = gele
 if (gelen) history.replaceState(null, '', location.pathname);
 if (anahtar) {
   try { const l = await kasaAc(anahtar, await kasaAl()); kalici.koy('gorevli', anahtar); await basla(l); }
-  catch (e) { if (e instanceof TypeError) giris('Bağlantı kurulamadı. Sayfayı yenileyin.'); else { kalici.koy('gorevli', null); giris('Görevli bağlantısı geçersiz ya da değişmiş. Yeni bağlantı isteyin.'); } }
-} else giris(location.hash.startsWith('#/') ? 'Bu sayfa artık yalnız görevlilere açık. Veliler kendilerine gönderilen bağlantıyı kullanır.' : '');
+  catch (e) { if (e instanceof TypeError) giris('Sayfa açılamadı', 'İnternetinizi kontrol edip sayfayı yenileyin.'); else { kalici.koy('gorevli', null); giris('Bağlantı değişmiş', 'Bu bağlantı artık kullanılmıyor. Yeni görevli bağlantısını isteyin.'); } }
+} else giris('Bağlantınıza dokunun', 'Bu sayfa size WhatsApp’tan gönderilen bağlantıyla açılır. Mesajdaki bağlantıya dokunun.');
