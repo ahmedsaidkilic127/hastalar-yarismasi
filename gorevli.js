@@ -38,7 +38,8 @@ function bolgeSec() {
   const dugme = (b, l) => { const kalan = l.filter(o => o.tel.length && !gitti[o.id]).length; return el('li', {}, el('button', { type: 'button', onclick: () => sec(b) }, el('b', {}, b), el('span', {}, `${l.length} öğrenci` + (l.some(o => gitti[o.id]) ? `, ${kalan} aile kaldı` : '')))); };
   const adlar = [...new Set(TUM.map(o => o.b).filter(Boolean))].sort(tr), yok = TUM.filter(o => !o.b);
   ana.replaceChildren(el('div', { class: 'baslik' }, el('h1', {}, 'Bölge seç'), el('p', { class: 'giris' }, 'Bölgenize dokunun, öğrenciler ve veli numaraları açılsın.')),
-    el('ul', { class: 'bolgeler' }, adlar.map(b => dugme(b, TUM.filter(o => o.b === b)))), el('ul', { class: 'bolgeler diger' }, yok.length ? dugme(YOK, yok) : null, dugme(HEPSI, TUM)));
+    el('ul', { class: 'bolgeler' }, adlar.map(b => dugme(b, TUM.filter(o => o.b === b)))), el('ul', { class: 'bolgeler diger' }, yok.length ? dugme(YOK, yok) : null, dugme(HEPSI, TUM)),
+    el('p', { class: 'paylas-satir' }, el('a', { class: 'temizle paylas', href: 'https://wa.me/?text=' + encodeURIComponent(`Hastalar Risalesi Yarışması görevli paneli:\n${location.origin}${location.pathname}#g=${anahtar}\n\nBu bağlantı yalnız görevliler içindir, velilere göndermeyin.`), target: '_blank', rel: 'noopener noreferrer' }, 'Başka görevliye gönder')));
 }
 
 function panel(secili) {
@@ -78,10 +79,11 @@ function panel(secili) {
     durum, liste);
   ozetle(); ciz();
 }
-// giriş: bağlantıdaki anahtar bir kez okunur, cihazda saklanır ve adres çubuğundan silinir
-const gelen = location.hash.match(/^#g=([A-Za-z0-9]{22})$/)?.[1], anahtar = gelen ?? kalici.al('gorevli');
-if (gelen) history.replaceState(null, '', location.pathname);
+// giriş: anahtar bağlantıda durur ki adres çubuğundan kopyalanıp paylaşılınca da çalışsın; cihazda da saklanır
+let ham = location.hash + location.search; try { ham = decodeURIComponent(ham); } catch { /* bozuk kodlama */ }
+const gelen = ham.match(/g=([A-Za-z0-9]{22})(?![A-Za-z0-9])/)?.[1], anahtar = gelen ?? kalici.al('gorevli');
+addEventListener('hashchange', () => location.reload());
 if (anahtar) {
-  try { const l = await kasaAc(anahtar, await kasaAl()); kalici.koy('gorevli', anahtar); await basla(l); }
-  catch (e) { if (e instanceof TypeError) giris('Sayfa açılamadı', 'İnternetinizi kontrol edip sayfayı yenileyin.'); else { kalici.koy('gorevli', null); giris('Bağlantı değişmiş', 'Bu bağlantı artık kullanılmıyor. Yeni görevli bağlantısını isteyin.'); } }
-} else giris('Bağlantınıza dokunun', 'Bu sayfa size WhatsApp’tan gönderilen bağlantıyla açılır. Mesajdaki bağlantıya dokunun.');
+  try { const l = await kasaAc(anahtar, await kasaAl()); kalici.koy('gorevli', anahtar); history.replaceState(null, '', location.pathname + '#g=' + anahtar); await basla(l); }
+  catch (e) { if (e instanceof TypeError) giris('Sayfa açılamadı', 'İnternetinizi kontrol edip sayfayı yenileyin.'); else { kalici.koy('gorevli', null); giris('Bağlantı geçersiz', 'Bu bağlantı eksik kopyalanmış ya da değişmiş. Gönderen kişiden yeniden isteyin.'); } }
+} else giris('Bağlantı eksik gelmiş', 'Görevliyseniz, bağlantıyı gönderen kişiden paneldeki “Başka görevliye gönder” düğmesiyle yeniden göndermesini isteyin. Veliyseniz, size gelen mesajdaki bağlantıya dokunun.');

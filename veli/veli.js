@@ -1,7 +1,7 @@
 // Aile sayfası: bağlantıdaki anahtar yalnız bir öğrencinin kaydını açar. Sayfada başka yere giden bağlantı yoktur.
 import { $, el, by, coz, json, hamAnahtar, baglantidanAnahtar, baglantidanYer } from '../ortak.js';
 const ana = $('#ana'), hata = (b, m) => ana.replaceChildren(el('div', { class: 'baslik' }, el('h1', {}, b), el('p', { class: 'giris' }, m)));
-const jeton = location.hash.slice(1).replace(/[^A-Za-z0-9]/g, '');
+const jeton = location.hash.match(/^#([A-Za-z0-9]{22})(?![A-Za-z0-9])/)?.[1] ?? '';   // sona yapışan nokta ya da yazı bağlantıyı bozmasın
 
 async function ac() {
   if (jeton.length !== 22) return hata('Bağlantı eksik', 'Size gönderilen mesajdaki bağlantıya dokunarak açın. Bağlantı yarım kopyalanmış olabilir.');
